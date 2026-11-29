@@ -542,6 +542,9 @@
     }
 
     var pendingConsumeMinutes = null;
+    // ごく短い間隔(ミリ秒単位)で同じタップから2回分のリクエストが飛んでしまう
+    // 現象への対策(customer.htmlと同じ対応)。
+    var consumeInFlight = false;
     var motivationMessages = [
       'バランス感覚が磨かれてきていますね!',
       '次はさらに上のレベルを目指しましょう!',
@@ -961,6 +964,8 @@
 
     function openConfirm(minutes, cost) {
       pendingConsumeMinutes = minutes;
+      consumeInFlight = false;
+      $('confirm-ok').disabled = false;
       $('confirm-text').textContent = '「' + minutes + '分(' + cost.toLocaleString() + '円)」跳びますか?';
       $('confirm-overlay').className = 'overlay show';
     }
@@ -1018,16 +1023,24 @@
     }
 
     $('confirm-ok').addEventListener('click', function () {
+      // 1回のタップでミリ秒単位の間隔で2回イベントが発火しても、2回目は
+      // ここで即座に弾く(disabled属性への反映より確実に先に効く)。
+      if (consumeInFlight) return;
+      consumeInFlight = true;
+      $('confirm-ok').disabled = true;
+
       var minutes = pendingConsumeMinutes;
       closeConfirm();
       showLoading('処理中...');
       apiCall('consumePass', { pid: passId, tk: shareToken, minutes: minutes }, { idempotent: true })
         .then(function (result) {
+          consumeInFlight = false;
           hideLoading();
           renderStatus(result);
           if (result.speedClearAchieved && !hasCelebrated()) showCelebration();
         })
         .catch(function (error) {
+          consumeInFlight = false;
           hideLoading();
           showError(error.message);
         });
