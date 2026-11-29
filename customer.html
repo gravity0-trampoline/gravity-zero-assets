@@ -575,6 +575,11 @@
     }
 
     var pendingConsumeCount = null;
+    // ごく短い間隔(ミリ秒単位)で同じタップから2回分のリクエストが飛んでしまう
+    // 現象への対策。ボタンのdisabled属性だけでは、既にキューに入っている
+    // 2回目のイベントのタイミング次第で防ぎきれない場合があるため、
+    // 同期的に即座に立てるフラグで二重送信そのものを塞ぐ。
+    var consumeInFlight = false;
     var motivationMessages = [
       'バランス感覚が磨かれてきていますね!',
       '次はさらに上のレベルを目指しましょう!',
@@ -1011,6 +1016,8 @@
 
     function openConfirm(count) {
       pendingConsumeCount = count;
+      consumeInFlight = false;
+      $('confirm-ok').disabled = false;
       $('confirm-text').textContent = '「' + count + '回」楽しむでよろしいですか?';
       $('confirm-overlay').className = 'overlay show';
     }
@@ -1074,16 +1081,24 @@
     }
 
     $('confirm-ok').addEventListener('click', function () {
+      // 1回のタップでミリ秒単位の間隔で2回イベントが発火しても、2回目は
+      // ここで即座に弾く(disabled属性への反映より確実に先に効く)。
+      if (consumeInFlight) return;
+      consumeInFlight = true;
+      $('confirm-ok').disabled = true;
+
       var count = pendingConsumeCount;
       closeConfirm();
       showLoading('処理中...');
       apiCall('consume', { tid: ticketId, tk: shareToken, count: count }, { idempotent: true })
         .then(function (result) {
+          consumeInFlight = false;
           hideLoading();
           renderStatus(result);
           if (result.isCompleted) showCelebration(result);
         })
         .catch(function (error) {
+          consumeInFlight = false;
           hideLoading();
           showError(error.message);
         });
