@@ -489,9 +489,32 @@
       50% { transform: translateY(55vh) translateX(12px); }
       100% { transform: translateY(115vh) translateX(-10px); }
     }
+    /* 星の明滅。★形のアイコンではなく、淡い黄みがかった白のグロー(ぼかし)のみ。 */
+    .twinkle-star {
+      position: fixed;
+      pointer-events: none;
+      border-radius: 50%;
+      background: #fff6da;
+      animation-name: twinkle;
+      animation-timing-function: ease-in-out;
+      animation-iteration-count: infinite;
+      z-index: 1;
+    }
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.15; transform: scale(0.85); }
+      50% { opacity: 0.9; transform: scale(1.1); }
+    }
   </style>
 </head>
 <body>
+  <span class="twinkle-star" style="top: 5%; left: 12%; width: 4px; height: 4px; box-shadow: 0 0 6px 2px rgba(255,246,218,0.9); animation-duration: 3.2s;"></span>
+  <span class="twinkle-star" style="top: 3%; left: 62%; width: 3px; height: 3px; box-shadow: 0 0 5px 2px rgba(255,246,218,0.85); animation-duration: 2.6s; animation-delay: 0.8s;"></span>
+  <span class="twinkle-star" style="top: 9%; left: 80%; width: 5px; height: 5px; box-shadow: 0 0 7px 2px rgba(255,246,218,0.9); animation-duration: 3.8s; animation-delay: 1.6s;"></span>
+  <span class="twinkle-star" style="top: 2%; left: 35%; width: 3px; height: 3px; box-shadow: 0 0 5px 2px rgba(255,246,218,0.85); animation-duration: 2.9s; animation-delay: 2.1s;"></span>
+  <span class="twinkle-star" style="top: 14%; left: 92%; width: 4px; height: 4px; box-shadow: 0 0 6px 2px rgba(255,246,218,0.9); animation-duration: 3.4s; animation-delay: 0.4s;"></span>
+  <span class="twinkle-star" style="top: 62%; left: 4%; width: 3px; height: 3px; box-shadow: 0 0 5px 2px rgba(255,246,218,0.85); animation-duration: 3s; animation-delay: 1.3s;"></span>
+  <span class="twinkle-star" style="top: 72%; left: 94%; width: 4px; height: 4px; box-shadow: 0 0 6px 2px rgba(255,246,218,0.9); animation-duration: 2.7s; animation-delay: 2.4s;"></span>
+  <span class="twinkle-star" style="top: 88%; left: 10%; width: 3px; height: 3px; box-shadow: 0 0 5px 2px rgba(255,246,218,0.85); animation-duration: 3.6s; animation-delay: 0.9s;"></span>
   <span class="snowflake" style="left: 6%; font-size: 15px; opacity: 0.85; animation-duration: 9s;">❄</span>
   <span class="snowflake" style="left: 18%; font-size: 12px; opacity: 0.75; animation-duration: 11.5s; animation-delay: 1.2s;">❅</span>
   <span class="snowflake" style="left: 32%; font-size: 14px; opacity: 0.8; animation-duration: 10s; animation-delay: 2.5s;">❆</span>
