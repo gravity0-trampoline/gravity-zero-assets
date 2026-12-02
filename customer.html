@@ -9,11 +9,11 @@
   <meta name="apple-mobile-web-app-title" content="G-ZERO 回数券">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="theme-color" content="#0d3b2e">
+  <meta name="theme-color" content="#040d1f">
   <style>
     :root {
       color-scheme: dark;
-      --bg: #0d3b2e;
+      --bg: #040d1f;
       --panel: #1b1235;
       --accent: #4fd1ff;
       --accent-dim: #3a2a6b;
@@ -23,11 +23,6 @@
       --success: #52e3a4;
     }
     * { box-sizing: border-box; }
-    /* クリスマス仕様(2026-12): 背景のみ緑ベース+赤・金アクセントに変更。
-       カード・ボタン等のUIはそのまま。教室管理アプリ(gravity0-trampoline/Claude-code
-       のindex.html)の雪・緑グラデーション配色を参考に、この画面の背景レイヤー構成
-       (SVGスパークル+放射グラデーション+線形グラデーション)はそのまま使い回し、
-       色だけ入れ替えたもの。 */
     body {
       margin: 0;
       font-family: "Hiragino Sans", "Yu Gothic", sans-serif;
@@ -44,15 +39,15 @@
         radial-gradient(5px 5px at 85% 7%, rgba(255,255,255,0.95), transparent 70%),
         radial-gradient(5px 5px at 18% 93%, rgba(255,255,255,1), transparent 70%),
         radial-gradient(5px 5px at 88% 95%, rgba(255,255,255,0.9), transparent 70%),
-        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 0L14.5 9.5L24 12L14.5 14.5L12 24L9.5 14.5L0 12L9.5 9.5Z' fill='%23ffe066' fill-opacity='0.85'/%3E%3C/svg%3E"),
-        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 0L14.5 9.5L24 12L14.5 14.5L12 24L9.5 14.5L0 12L9.5 9.5Z' fill='%23e74c3c' fill-opacity='0.65'/%3E%3C/svg%3E"),
-        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 0L14.5 9.5L24 12L14.5 14.5L12 24L9.5 14.5L0 12L9.5 9.5Z' fill='%23ffe066' fill-opacity='0.8'/%3E%3C/svg%3E"),
-        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 0L14.5 9.5L24 12L14.5 14.5L12 24L9.5 14.5L0 12L9.5 9.5Z' fill='%23e74c3c' fill-opacity='0.6'/%3E%3C/svg%3E"),
-        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 0L14.5 9.5L24 12L14.5 14.5L12 24L9.5 14.5L0 12L9.5 9.5Z' fill='%23ffe066' fill-opacity='0.8'/%3E%3C/svg%3E"),
-        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 0L14.5 9.5L24 12L14.5 14.5L12 24L9.5 14.5L0 12L9.5 9.5Z' fill='%23e74c3c' fill-opacity='0.5'/%3E%3C/svg%3E"),
-        radial-gradient(ellipse at 25% 20%, rgba(31, 115, 80, 0.5), transparent 55%),
-        radial-gradient(ellipse at 80% 75%, rgba(21, 87, 63, 0.5), transparent 55%),
-        linear-gradient(160deg, #0d3b2e 0%, #15573f 35%, #1f7350 60%, #eaf6ef 100%);
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 0L14.5 9.5L24 12L14.5 14.5L12 24L9.5 14.5L0 12L9.5 9.5Z' fill='white' fill-opacity='0.7'/%3E%3C/svg%3E"),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 0L14.5 9.5L24 12L14.5 14.5L12 24L9.5 14.5L0 12L9.5 9.5Z' fill='white' fill-opacity='0.5'/%3E%3C/svg%3E"),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 0L14.5 9.5L24 12L14.5 14.5L12 24L9.5 14.5L0 12L9.5 9.5Z' fill='white' fill-opacity='0.6'/%3E%3C/svg%3E"),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 0L14.5 9.5L24 12L14.5 14.5L12 24L9.5 14.5L0 12L9.5 9.5Z' fill='white' fill-opacity='0.5'/%3E%3C/svg%3E"),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 0L14.5 9.5L24 12L14.5 14.5L12 24L9.5 14.5L0 12L9.5 9.5Z' fill='white' fill-opacity='0.6'/%3E%3C/svg%3E"),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 0L14.5 9.5L24 12L14.5 14.5L12 24L9.5 14.5L0 12L9.5 9.5Z' fill='white' fill-opacity='0.4'/%3E%3C/svg%3E"),
+        radial-gradient(ellipse at 25% 20%, rgba(37, 99, 235, 0.35), transparent 55%),
+        radial-gradient(ellipse at 80% 75%, rgba(14, 116, 208, 0.35), transparent 55%),
+        linear-gradient(160deg, #0a1830 0%, #040d1f 55%, #01040c 100%);
       background-position:
         0 0, 0 0, 0 0, 0 0,
         30% 3%, 55% 6%, 70% 3%, 5% 92%, 45% 96%, 65% 91%,
