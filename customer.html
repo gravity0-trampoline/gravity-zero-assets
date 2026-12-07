@@ -285,6 +285,19 @@
       font-size: 14px;
       cursor: pointer;
     }
+    .push-box {
+      margin-top: 4px;
+    }
+    .push-note {
+      margin-top: 6px;
+      font-size: 12px;
+      line-height: 1.5;
+      color: #6b5d8f;
+      text-align: center;
+    }
+    .push-note.error {
+      color: #c0392b;
+    }
     .updated-info {
       margin-top: 8px;
       font-size: 12px;
@@ -559,6 +572,11 @@
     <div class="buttons" id="buttons"></div>
 
     <button class="share-button" id="share-button" style="display:none">🔗 他のスマホにシェアする</button>
+
+    <div class="push-box" id="push-box" style="display:none">
+      <button class="share-button" id="push-button" style="display:none"></button>
+      <div class="push-note" id="push-note"></div>
+    </div>
 
     <div class="updated-info" id="updated-info"></div>
 
@@ -1046,6 +1064,7 @@
         localStorage.setItem('gzeroVisited:' + ticketId, 'true');
       }
       $('share-button').style.display = status.status === 'active' ? 'block' : 'none';
+      updatePushUi_(status);
 
       var message = $('message');
       message.className = 'message';
@@ -1183,6 +1202,207 @@
 
     $('claim-coupon-button').addEventListener('click', function () {
       claimAndRefresh('claimCompletionCoupon', $('claim-coupon-button'), '🎫 クーポンを使う');
+    });
+
+    // ---- 有効期限が近づいたらお知らせする(Web Push通知) ----
+    // 仕組み: お客さんが許可すると、この端末の届け先(購読情報)をGASに保存する。
+    // 毎日の送信はdigital-kaisuukenリポジトリのpush-sender(GitHub Actions)が行う。
+    // GAS側にVAPID公開鍵が未設定(pushConfigがenabled:false)の間は、ボタンを一切出さない。
+    var pushConfigPromise = null;
+    var pushUiStarted = false;
+    var pushMode = 'hidden'; // hidden | off | on | blocked | unsupported-ios
+    var pushBusy = false;
+
+    function pushSupported_() {
+      return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+    }
+
+    function isIos_() {
+      return /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    }
+
+    function isStandalone_() {
+      return window.navigator.standalone === true ||
+        (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+    }
+
+    function urlBase64ToUint8Array_(base64Url) {
+      var padding = '='.repeat((4 - base64Url.length % 4) % 4);
+      var base64 = (base64Url + padding).replace(/-/g, '+').replace(/_/g, '/');
+      var raw = atob(base64);
+      var out = new Uint8Array(raw.length);
+      for (var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+      return out;
+    }
+
+    function sameKey_(buffer, bytes) {
+      if (!buffer) return false;
+      var a = new Uint8Array(buffer);
+      if (a.length !== bytes.length) return false;
+      for (var i = 0; i < a.length; i++) if (a[i] !== bytes[i]) return false;
+      return true;
+    }
+
+    function renderPushUi_(mode, note, isError) {
+      pushMode = mode;
+      var box = $('push-box');
+      var button = $('push-button');
+      var noteEl = $('push-note');
+      noteEl.textContent = note || '';
+      noteEl.className = 'push-note' + (isError ? ' error' : '');
+      if (mode === 'hidden') {
+        box.style.display = 'none';
+        return;
+      }
+      box.style.display = 'block';
+      if (mode === 'off') {
+        button.style.display = 'block';
+        button.textContent = '🔔 期限が近づいたら通知する';
+      } else if (mode === 'on') {
+        button.style.display = 'block';
+        button.textContent = '🔕 通知をやめる';
+      } else {
+        button.style.display = 'none';
+      }
+      button.disabled = pushBusy;
+    }
+
+    function getPushConfig_() {
+      if (!pushConfigPromise) {
+        pushConfigPromise = apiCall('pushConfig', {}).catch(function () {
+          pushConfigPromise = null; // 一時的な通信失敗なら、次回の表示で再取得する
+          return { enabled: false };
+        });
+      }
+      return pushConfigPromise;
+    }
+
+    function savePushSubscription_(subscription) {
+      var json = subscription.toJSON();
+      return apiCall('savePush', {
+        tid: ticketId,
+        tk: shareToken,
+        ep: json.endpoint,
+        p256dh: json.keys.p256dh,
+        auth: json.keys.auth
+      }).then(function () {
+        localStorage.setItem('gzeroPushSaved:' + ticketId, json.endpoint);
+      });
+    }
+
+    function updatePushUi_(status) {
+      if (status.status !== 'active') {
+        renderPushUi_('hidden');
+        return;
+      }
+      if (pushUiStarted) return;
+      pushUiStarted = true;
+
+      getPushConfig_().then(function (config) {
+        if (!config || !config.enabled) {
+          pushUiStarted = false;
+          return;
+        }
+        if (!pushSupported_()) {
+          // iPhoneはホーム画面に追加したアプリからでないと通知を受け取れない(ブラウザのタブではPushManagerが無い)
+          if (isIos_() && !isStandalone_()) {
+            renderPushUi_('unsupported-ios', '💡 ホーム画面に追加してアプリから開くと、有効期限が近づいたときの通知を受け取れます。');
+          }
+          return;
+        }
+        return navigator.serviceWorker.ready
+          .then(function (registration) { return registration.pushManager.getSubscription(); })
+          .then(function (subscription) {
+            if (Notification.permission === 'denied') {
+              renderPushUi_('blocked', '通知がブロックされています。受け取るには、端末の設定でこのアプリの通知を許可してください。');
+              return;
+            }
+            if (subscription && Notification.permission === 'granted') {
+              renderPushUi_('on', '✅ 通知オン: 期限の7日前にお知らせします');
+              // この端末が、まだこの回数券に紐付いていなければ保存し直す(別の回数券で登録済みの端末など)。
+              if (localStorage.getItem('gzeroPushSaved:' + ticketId) !== subscription.endpoint) {
+                return savePushSubscription_(subscription).catch(function () {});
+              }
+              return;
+            }
+            renderPushUi_('off', '有効期限の7日前に、このスマホへお知らせします。');
+          });
+      }).catch(function () {
+        pushUiStarted = false;
+      });
+    }
+
+    function enablePush_() {
+      var registration;
+      var publicKeyBytes;
+      return getPushConfig_()
+        .then(function (config) {
+          if (!config || !config.enabled) throw new Error('通知の準備ができていません。しばらくしてからお試しください。');
+          publicKeyBytes = urlBase64ToUint8Array_(config.publicKey);
+          // 許可ダイアログは、ボタンを押した操作の流れの中で出す必要がある(iOS等の制約)。
+          return Notification.requestPermission();
+        })
+        .then(function (permission) {
+          if (permission !== 'granted') {
+            var e = new Error(permission === 'denied'
+              ? '通知が許可されませんでした。受け取るには、端末の設定でこのアプリの通知を許可してください。'
+              : '通知の許可が選ばれませんでした。もう一度お試しください。');
+            e.permission = permission;
+            throw e;
+          }
+          return navigator.serviceWorker.ready;
+        })
+        .then(function (reg) {
+          registration = reg;
+          return registration.pushManager.getSubscription();
+        })
+        .then(function (existing) {
+          // 公開鍵が変わっていた場合(鍵の更新時)は、古い購読を破棄して作り直す。
+          if (existing && !sameKey_(existing.options && existing.options.applicationServerKey, publicKeyBytes)) {
+            return existing.unsubscribe().then(function () { return null; });
+          }
+          return existing;
+        })
+        .then(function (existing) {
+          return existing || registration.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: publicKeyBytes
+          });
+        })
+        .then(savePushSubscription_);
+    }
+
+    function disablePush_() {
+      return navigator.serviceWorker.ready
+        .then(function (registration) { return registration.pushManager.getSubscription(); })
+        .then(function (subscription) {
+          if (!subscription) return;
+          return apiCall('removePush', { tid: ticketId, tk: shareToken, ep: subscription.endpoint })
+            .then(function () { return subscription.unsubscribe(); })
+            .then(function () { localStorage.removeItem('gzeroPushSaved:' + ticketId); });
+        });
+    }
+
+    $('push-button').addEventListener('click', function () {
+      if (pushBusy) return;
+      pushBusy = true;
+      var turningOn = pushMode !== 'on';
+      renderPushUi_(pushMode, turningOn ? '通知を設定しています…' : '通知を解除しています…');
+      (turningOn ? enablePush_() : disablePush_())
+        .then(function () {
+          pushBusy = false;
+          if (turningOn) renderPushUi_('on', '✅ 通知をオンにしました(期限の7日前にお知らせ)');
+          else renderPushUi_('off', '通知をオフにしました。');
+        })
+        .catch(function (error) {
+          pushBusy = false;
+          if (turningOn && Notification.permission === 'denied') {
+            renderPushUi_('blocked', error.message, true);
+          } else {
+            renderPushUi_(turningOn ? 'off' : 'on', error.message, true);
+          }
+        });
     });
 
     if (ticketId && localStorage.getItem('gzeroVisited:' + ticketId) === 'true') {
